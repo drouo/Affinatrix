@@ -502,11 +502,15 @@ export const useStore = create((set, get) => ({
       const idx = state.factions.findIndex(f => f.id === sourceId);
       if (idx === -1) return state;
       const src = state.factions[idx];
-      newId = generateId(`${src.name}_${modifier}`);
+      // Strip any existing modifier suffix so we always build from the base name.
+      const baseName = src.modifier
+        ? src.name.replace(/ \([^)]+\)$/, '')
+        : src.name;
+      newId = generateId(`${baseName}_${modifier}`);
       const newFaction = {
         ...src,
         id: newId,
-        name: `${src.name} (${modifier})`,
+        name: `${baseName} (${modifier})`,
         modifier,
       };
       // Copy relationships: source→others and others→source

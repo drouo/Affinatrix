@@ -46,8 +46,18 @@ export default function Matrix() {
   const selectRow = useStore(s => s.selectRow);
   const selectCol = useStore(s => s.selectCol);
   const duplicateFaction = useStore(s => s.duplicateFaction);
+  const deleteFaction = useStore(s => s.deleteFaction);
 
   const [pickerId, setPickerId] = useState(null);
+
+  // Returns the base name for any faction (strips " (Modifier)" suffix if present).
+  const baseName = (f) => f.modifier ? f.name.replace(/ \([^)]+\)$/, '') : f.name;
+
+  // Returns which modifiers are already in use for a faction's base group.
+  const usedModifiers = (row) => {
+    const base = baseName(row);
+    return new Set(factions.filter(f => f.modifier && baseName(f) === base).map(f => f.modifier));
+  };
 
   const handleToggle = useCallback((key, additive) => {
     toggleCell(key, additive);
@@ -85,13 +95,15 @@ export default function Matrix() {
         <tbody>
           {factions.flatMap(row => {
             const modStyle = row.modifier ? MODIFIER_STYLE[row.modifier] : null;
+            const used = usedModifiers(row);
+            const available = MODIFIERS.filter(m => !used.has(m));
             const dataRow = (
               <tr key={row.id}>
                 <td className="row-header">
                   <div className="row-header-wrap">
                     <div className="row-header-inner" onClick={() => selectRow(row.id)} title={`Select row: ${row.name}`}>
                       <span className="row-header-dot" style={{ background: row.color }} />
-                      <span className="row-header-name">{row.name}</span>
+                      <span className="row-header-name">{row.modifier ? baseName(row) : row.name}</span>
                       {modStyle && (
                         <span style={{
                           padding: '1px 5px', borderRadius: 3, fontSize: 9, fontWeight: 700,
@@ -100,11 +112,23 @@ export default function Matrix() {
                         }}>{row.modifier}</span>
                       )}
                     </div>
-                    <button
-                      className="icon-btn row-dup-btn"
-                      title={`Duplicate "${row.name}" with modifier`}
-                      onClick={e => { e.stopPropagation(); setPickerId(pickerId === row.id ? null : row.id); }}
-                    >+</button>
+                    {row.modifier ? (
+                      <button
+                        className="icon-btn row-dup-btn"
+                        title={`Delete "${row.name}"`}
+                        onClick={e => {
+                          e.stopPropagation();
+                          if (confirm(`Delete "${row.name}"?`)) deleteFaction(row.id);
+                        }}
+                        style={{ color: '#ff7070' }}
+                      >✕</button>
+                    ) : available.length > 0 && (
+                      <button
+                        className="icon-btn row-dup-btn"
+                        title={`Add modifier variant of "${row.name}"`}
+                        onClick={e => { e.stopPropagation(); setPickerId(pickerId === row.id ? null : row.id); }}
+                      >+</button>
+                    )}
                   </div>
                 </td>
                 {factions.map(col => {
@@ -129,7 +153,7 @@ export default function Matrix() {
                 </td>
                 <td colSpan={factions.length} style={{ padding: '6px 14px', background: 'var(--bg-card)' }}>
                   <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginRight: 10 }}>Pick modifier:</span>
-                  {MODIFIERS.map(mod => {
+                  {available.map(mod => {
                     const ms = MODIFIER_STYLE[mod];
                     return (
                       <button key={mod}
