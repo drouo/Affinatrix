@@ -1,6 +1,13 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useStore } from '../store';
 import { getBand, BAND_META } from '../utils';
+
+const MODIFIERS = ['Bleeding', 'Emboldened', 'Frightened'];
+const MODIFIER_STYLE = {
+  Bleeding:   { bg: '#4a1010', text: '#ff7070', border: '#7a2020' },
+  Emboldened: { bg: '#3a2800', text: '#ffaa44', border: '#7a5500' },
+  Frightened: { bg: '#0e1e44', text: '#7aa8ff', border: '#2244aa' },
+};
 
 function MatrixCell({ rowFaction, colFaction, rel, band, selected, onToggle }) {
   const meta = BAND_META[band];
@@ -38,6 +45,9 @@ export default function Matrix() {
   const toggleCell = useStore(s => s.toggleCell);
   const selectRow = useStore(s => s.selectRow);
   const selectCol = useStore(s => s.selectCol);
+  const duplicateFaction = useStore(s => s.duplicateFaction);
+
+  const [pickerId, setPickerId] = useState(null);
 
   const handleToggle = useCallback((key, additive) => {
     toggleCell(key, additive);
@@ -73,38 +83,72 @@ export default function Matrix() {
           </tr>
         </thead>
         <tbody>
-          {factions.map(row => (
-            <tr key={row.id}>
-              <td className="row-header">
-                <div className="row-header-inner" onClick={() => selectRow(row.id)} title={`Select row: ${row.name}`}>
-                  <span className="row-header-dot" style={{ background: row.color }} />
-                  <span className="row-header-name">{row.name}</span>
-                </div>
-              </td>
-              {factions.map(col => {
-                const isSelf = row.id === col.id;
-                const key = `${row.id}:${col.id}`;
-                const rel = relationships[key];
-                const band = getBand(
-                  rel?.initial_standing ?? 0,
-                  row,
-                  isSelf,
-                  rel?.attack_on_sight ?? false,
-                );
-                return (
-                  <MatrixCell
-                    key={col.id}
-                    rowFaction={row}
-                    colFaction={col}
-                    rel={rel}
-                    band={band}
-                    selected={selection.has(key)}
-                    onToggle={handleToggle}
-                  />
-                );
-              })}
-            </tr>
-          ))}
+          {factions.flatMap(row => {
+            const modStyle = row.modifier ? MODIFIER_STYLE[row.modifier] : null;
+            const dataRow = (
+              <tr key={row.id}>
+                <td className="row-header">
+                  <div className="row-header-wrap">
+                    <div className="row-header-inner" onClick={() => selectRow(row.id)} title={`Select row: ${row.name}`}>
+                      <span className="row-header-dot" style={{ background: row.color }} />
+                      <span className="row-header-name">{row.name}</span>
+                      {modStyle && (
+                        <span style={{
+                          padding: '1px 5px', borderRadius: 3, fontSize: 9, fontWeight: 700,
+                          background: modStyle.bg, color: modStyle.text,
+                          border: `1px solid ${modStyle.border}`, whiteSpace: 'nowrap', flexShrink: 0,
+                        }}>{row.modifier}</span>
+                      )}
+                    </div>
+                    <button
+                      className="icon-btn row-dup-btn"
+                      title={`Duplicate "${row.name}" with modifier`}
+                      onClick={e => { e.stopPropagation(); setPickerId(pickerId === row.id ? null : row.id); }}
+                    >+</button>
+                  </div>
+                </td>
+                {factions.map(col => {
+                  const isSelf = row.id === col.id;
+                  const key = `${row.id}:${col.id}`;
+                  const rel = relationships[key];
+                  const band = getBand(rel?.initial_standing ?? 0, row, isSelf, rel?.attack_on_sight ?? false);
+                  return (
+                    <MatrixCell key={col.id} rowFaction={row} colFaction={col}
+                      rel={rel} band={band} selected={selection.has(key)} onToggle={handleToggle} />
+                  );
+                })}
+              </tr>
+            );
+
+            const pickerRow = pickerId === row.id ? (
+              <tr key={`${row.id}__picker`}>
+                <td className="row-header" style={{ background: 'var(--bg-card)' }}>
+                  <div style={{ padding: '4px 10px', fontSize: 10, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                    copy of {row.name}
+                  </div>
+                </td>
+                <td colSpan={factions.length} style={{ padding: '6px 14px', background: 'var(--bg-card)' }}>
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginRight: 10 }}>Pick modifier:</span>
+                  {MODIFIERS.map(mod => {
+                    const ms = MODIFIER_STYLE[mod];
+                    return (
+                      <button key={mod}
+                        onClick={() => { duplicateFaction(row.id, mod); setPickerId(null); }}
+                        style={{
+                          marginRight: 6, padding: '3px 12px', borderRadius: 4, fontSize: 11, fontWeight: 700,
+                          cursor: 'pointer', border: `1px solid ${ms.border}`, background: ms.bg, color: ms.text,
+                        }}
+                      >{mod}</button>
+                    );
+                  })}
+                  <button className="icon-btn" onClick={() => setPickerId(null)}
+                    style={{ marginLeft: 8, fontSize: 15 }} title="Cancel">✕</button>
+                </td>
+              </tr>
+            ) : null;
+
+            return pickerRow ? [dataRow, pickerRow] : [dataRow];
+          })}
         </tbody>
       </table>
     </div>

@@ -6,6 +6,7 @@ function mkFaction(overrides = {}) {
     id: generateId(overrides.name || 'faction'),
     name: 'New Faction',
     color: '#888888',
+    modifier: null,
     always_aggressive: false,
     passive_threshold: 0,
     aggressive_threshold: -20,
@@ -493,6 +494,45 @@ export const useStore = create((set, get) => ({
     };
   }),
 
+  // Duplicate a faction inline (inserted immediately after the source) with all
+  // relationships copied. Returns the new faction id.
+  duplicateFaction: (sourceId, modifier) => {
+    let newId;
+    set(state => {
+      const idx = state.factions.findIndex(f => f.id === sourceId);
+      if (idx === -1) return state;
+      const src = state.factions[idx];
+      newId = generateId(`${src.name}_${modifier}`);
+      const newFaction = {
+        ...src,
+        id: newId,
+        name: `${src.name} (${modifier})`,
+        modifier,
+      };
+      // Copy relationships: source→others and others→source
+      const newRels = { ...state.relationships };
+      for (const existing of state.factions) {
+        const srcToOther = state.relationships[`${sourceId}:${existing.id}`];
+        const otherToSrc = state.relationships[`${existing.id}:${sourceId}`];
+        newRels[`${newId}:${existing.id}`] = srcToOther ? { ...srcToOther } : mkRel(0);
+        newRels[`${existing.id}:${newId}`] = otherToSrc ? { ...otherToSrc } : mkRel(0);
+      }
+      // Self-relationship pair between new and source
+      const srcRel = state.relationships[`${sourceId}:${sourceId}`];
+      newRels[`${newId}:${sourceId}`] = srcRel ? { ...srcRel } : mkRel(0);
+      newRels[`${sourceId}:${newId}`] = srcRel ? { ...srcRel } : mkRel(0);
+      newRels[`${newId}:${newId}`] = mkRel(0);
+
+      const factions = [
+        ...state.factions.slice(0, idx + 1),
+        newFaction,
+        ...state.factions.slice(idx + 1),
+      ];
+      return { factions, relationships: newRels };
+    });
+    return newId;
+  },
+
   // ── Relationships ──────────────────────────────────────────────────────────
   updateRel: (key, updates) => set(state => ({
     relationships: { ...state.relationships, [key]: { ...(state.relationships[key] || mkRel()), ...updates } },
@@ -656,7 +696,10 @@ export const useStore = create((set, get) => ({
     const { factions, relationships, monsters } = get();
     const data = {
       schema_version: '3.0',
-      factions: factions.map(({ id, name, color }) => ({ id, name, color })),
+      factions: factions.map(({ id, name, color, modifier }) => ({
+        id, name, color,
+        ...(modifier ? { modifier } : {}),
+      })),
       relationships: Object.entries(relationships).map(([k, rel]) => {
         const [faction_a, faction_b] = k.split(':');
         return { faction_a, faction_b, initial_standing: rel.initial_standing, attack_on_sight: rel.attack_on_sight };
