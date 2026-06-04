@@ -241,7 +241,7 @@ function lookupScore(a, b) {
   const key2 = `${b}:${a}`;
   if (key1 in COMBINED) return COMBINED[key1];
   if (key2 in COMBINED) return COMBINED[key2];
-  return 0; // default neutral if not defined (diagonal handled by UI)
+  return 0;
 }
 
 for (const a of factionIds) {
@@ -254,44 +254,83 @@ for (const a of factionIds) {
   }
 }
 
-// ── Classes: Warrior, Cleric, etc. (source: character.rs)
-// Colors reflect class archetype. These appear in the Class Offsets modal.
+// ── Classes (source: character.rs Class enum) ─────────────────────────────────
+// faction_id = the player faction this class belongs to (factions.rs player_faction_for_class)
 const CLASSES = [
-  { id: 'warrior',      name: 'Warrior',      color: '#c0392b' },
-  { id: 'cleric',       name: 'Cleric',        color: '#f0d060' },
-  { id: 'paladin',      name: 'Paladin',       color: '#e8d44d' },
-  { id: 'ranger',       name: 'Ranger',        color: '#27ae60' },
-  { id: 'shadowknight', name: 'Shadow Knight', color: '#8e44ad' },
-  { id: 'druid',        name: 'Druid',         color: '#1abc9c' },
-  { id: 'monk',         name: 'Monk',          color: '#e67e22' },
-  { id: 'bard',         name: 'Bard',          color: '#e91e8c' },
-  { id: 'rogue',        name: 'Rogue',         color: '#2c3e50' },
-  { id: 'shaman',       name: 'Shaman',        color: '#16a085' },
-  { id: 'necromancer',  name: 'Necromancer',   color: '#6c3483' },
-  { id: 'wizard',       name: 'Wizard',        color: '#2980b9' },
-  { id: 'magician',     name: 'Magician',      color: '#d35400' },
-  { id: 'enchanter',    name: 'Enchanter',     color: '#9b59b6' },
-  // Races (character.rs Race enum — affect starting reputation)
-  { id: 'race_human',    name: 'Human (Race)',    color: '#95a5a6' },
-  { id: 'race_woodelf',  name: 'Wood Elf (Race)', color: '#5dbb63' },
-  { id: 'race_highelf',  name: 'High Elf (Race)', color: '#a8c8ff' },
-  { id: 'race_darkelf',  name: 'Dark Elf (Race)', color: '#8e44ad' },
-  { id: 'race_halfelf',  name: 'Half Elf (Race)', color: '#78d6c8' },
-  { id: 'race_dwarf',    name: 'Dwarf (Race)',     color: '#b7950b' },
-  { id: 'race_troll',    name: 'Troll (Race)',     color: '#58d68d' },
-  { id: 'race_ogre',     name: 'Ogre (Race)',      color: '#e74c3c' },
-  { id: 'race_halfling', name: 'Halfling (Race)',  color: '#f4d03f' },
-  { id: 'race_gnome',    name: 'Gnome (Race)',     color: '#f39c12' },
-  { id: 'race_saurian',  name: 'Saurian (Race)',   color: '#1abc9c' },
+  { id: 'warrior',      name: 'Warrior',      color: '#c0392b', faction_id: 'the_order'        },
+  { id: 'cleric',       name: 'Cleric',        color: '#f0d060', faction_id: 'the_church'       },
+  { id: 'paladin',      name: 'Paladin',       color: '#e8d44d', faction_id: 'the_order'        },
+  { id: 'ranger',       name: 'Ranger',        color: '#27ae60', faction_id: 'strathmoor'       },
+  { id: 'shadowknight', name: 'Shadow Knight', color: '#8e44ad', faction_id: 'dark_brotherhood' },
+  { id: 'druid',        name: 'Druid',         color: '#1abc9c', faction_id: 'strathmoor'       },
+  { id: 'monk',         name: 'Monk',          color: '#e67e22', faction_id: 'the_hermitage'    },
+  { id: 'bard',         name: 'Bard',          color: '#e91e8c', faction_id: 'the_wanderers'    },
+  { id: 'rogue',        name: 'Rogue',         color: '#2c3e50', faction_id: 'thieves_guild'    },
+  { id: 'shaman',       name: 'Shaman',        color: '#16a085', faction_id: 'strathmoor'       },
+  { id: 'necromancer',  name: 'Necromancer',   color: '#6c3483', faction_id: 'dark_brotherhood' },
+  { id: 'wizard',       name: 'Wizard',        color: '#2980b9', faction_id: 'the_academy'      },
+  { id: 'magician',     name: 'Magician',      color: '#d35400', faction_id: 'the_academy'      },
+  { id: 'enchanter',    name: 'Enchanter',     color: '#9b59b6', faction_id: 'the_academy'      },
 ];
 
-// ── Class standing offsets relative to the faction baseline ──────────────────
-// Source: factions.rs (apply_nature_class_bonus, player_faction_for_class, disposition values)
+// ── Races (source: character.rs Race enum) ────────────────────────────────────
+const RACES = [
+  { id: 'human',    name: 'Human',    color: '#95a5a6', description: 'Balanced in all attributes, widest class selection.' },
+  { id: 'woodelf',  name: 'Wood Elf', color: '#5dbb63', description: 'Swift forest hunter. High AGI, fragile CON.' },
+  { id: 'highelf',  name: 'High Elf', color: '#a8c8ff', description: 'Ancient and wise. Excels at divine and arcane magic.' },
+  { id: 'darkelf',  name: 'Dark Elf', color: '#8e44ad', description: 'Masters of shadow and arcane. Reviled by most factions.' },
+  { id: 'halfelf',  name: 'Half Elf', color: '#78d6c8', description: 'Versatile wanderers bridging elven grace and human ambition.' },
+  { id: 'dwarf',    name: 'Dwarf',    color: '#b7950b', description: 'Stout warriors. Unmatched stamina and divine favor.' },
+  { id: 'troll',    name: 'Troll',    color: '#58d68d', description: 'Massive regenerating brutes. Fearsome in melee.' },
+  { id: 'ogre',     name: 'Ogre',     color: '#e74c3c', description: 'Unstoppable juggernauts. Natural armor, cannot be stunned.' },
+  { id: 'halfling', name: 'Halfling', color: '#f4d03f', description: 'Small and nimble. High dodge and a lucky streak.' },
+  { id: 'gnome',    name: 'Gnome',    color: '#f39c12', description: 'Clever tinkerers with an affinity for arcane and divine magic.' },
+  { id: 'saurian',  name: 'Saurian',  color: '#1abc9c', description: 'Reptilian hunters. Natural armor, regeneration, ultravision. Hated by most.' },
+];
+
+// ── Monsters (source: enemy.rs, dungeon.rs) ───────────────────────────────────
+// Each monster belongs to a faction; this drives which factions appear when
+// players encounter them. faction_id ties into the Faction matrix.
+const MONSTERS = [
+  // Well Dungeon
+  { id: 'spider',         name: 'Spider',         faction_id: 'arachnids', color: '#556b2f', zone: 'Well Dungeon',       xp: 15,  hp: 12,  damage: '1d4',  ai_tier: 'Wanderer', size: 'Small',  notes: '' },
+  { id: 'goblin',         name: 'Goblin',          faction_id: 'greenskins', color: '#4a8b2a', zone: 'Well Dungeon',       xp: 25,  hp: 20,  damage: '1d6',  ai_tier: 'Wanderer', size: 'Small',  notes: '' },
+  { id: 'giant_spider',   name: 'Giant Spider',    faction_id: 'arachnids', color: '#3a5a1a', zone: 'Well Dungeon',       xp: 30,  hp: 30,  damage: '1d8',  ai_tier: 'Hunter',   size: 'Medium', notes: '' },
+  { id: 'orc',            name: 'Orc',             faction_id: 'greenskins', color: '#5a7a2a', zone: 'Well Dungeon',       xp: 50,  hp: 45,  damage: '2d6',  ai_tier: 'Hunter',   size: 'Medium', notes: '' },
+  // Northern Hills
+  { id: 'timber_wolf',    name: 'Timber Wolf',     faction_id: 'canis',     color: '#8a9aaa', zone: 'Northern Hills',    xp: 20,  hp: 18,  damage: '1d6',  ai_tier: 'Hunter',   size: 'Medium', notes: '' },
+  { id: 'dire_wolf',      name: 'Dire Wolf',       faction_id: 'canis',     color: '#5a7a9a', zone: 'Northern Hills',    xp: 40,  hp: 40,  damage: '2d6',  ai_tier: 'Hunter',   size: 'Large',  notes: '' },
+  { id: 'bandit',         name: 'Bandit',          faction_id: 'brigands',  color: '#c0392b', zone: 'Northern Hills',    xp: 35,  hp: 25,  damage: '1d8',  ai_tier: 'Hunter',   size: 'Medium', notes: '' },
+  { id: 'goblin_scout',   name: 'Goblin Scout',    faction_id: 'greenskins', color: '#6aab4a', zone: 'Northern Hills',    xp: 20,  hp: 15,  damage: '1d4',  ai_tier: 'Wanderer', size: 'Small',  notes: '' },
+  // Grimstone Caverns
+  { id: 'rat',            name: 'Rat',             faction_id: 'rattus',    color: '#9c7a4f', zone: 'Grimstone Caverns', xp: 10,  hp: 8,   damage: '1d3',  ai_tier: 'Wanderer', size: 'Small',  notes: '' },
+  { id: 'bat',            name: 'Bat',             faction_id: 'vampyrus',  color: '#7a5a9a', zone: 'Grimstone Caverns', xp: 12,  hp: 6,   damage: '1d3',  ai_tier: 'Wanderer', size: 'Small',  notes: '' },
+  { id: 'giant_rat',      name: 'Giant Rat',       faction_id: 'rattus',    color: '#7a5a3a', zone: 'Grimstone Caverns', xp: 18,  hp: 18,  damage: '1d6',  ai_tier: 'Hunter',   size: 'Small',  notes: '' },
+  { id: 'kobold',         name: 'Kobold',          faction_id: 'kobold',    color: '#b58a14', zone: 'Grimstone Caverns', xp: 20,  hp: 20,  damage: '1d6',  ai_tier: 'Wanderer', size: 'Small',  notes: '' },
+  { id: 'giant_bat',      name: 'Giant Bat',       faction_id: 'vampyrus',  color: '#5a3d7a', zone: 'Grimstone Caverns', xp: 28,  hp: 28,  damage: '1d6',  ai_tier: 'Hunter',   size: 'Medium', notes: '' },
+  { id: 'kobold_warrior', name: 'Kobold Warrior',  faction_id: 'kobold',    color: '#d4aa24', zone: 'Grimstone Caverns', xp: 35,  hp: 35,  damage: '1d8',  ai_tier: 'Hunter',   size: 'Small',  notes: '' },
+  { id: 'cave_bear',      name: 'Cave Bear',       faction_id: 'ursus',     color: '#8a5a3a', zone: 'Grimstone Caverns', xp: 60,  hp: 60,  damage: '2d6',  ai_tier: 'Hunter',   size: 'Large',  notes: '' },
+  { id: 'kobold_brute',   name: 'Kobold Brute',    faction_id: 'kobold',    color: '#f4ca34', zone: 'Grimstone Caverns', xp: 50,  hp: 50,  damage: '2d8',  ai_tier: 'Hunter',   size: 'Medium', notes: '' },
+  { id: 'cave_troll',     name: 'Cave Troll',      faction_id: 'greenskins', color: '#58d68d', zone: 'Grimstone Caverns', xp: 100, hp: 80,  damage: '2d10', ai_tier: 'Hunter',   size: 'Large',  notes: '' },
+  // Dungeon Boss
+  { id: 'lich_king',      name: 'Lich King',       faction_id: 'vampyrus',  color: '#c850dc', zone: 'Dungeon Boss',      xp: 500, hp: 120, damage: '3d8',  ai_tier: 'Hunter',   size: 'Large',  notes: 'Boss — floor 5. Uses FactionId::Vampyrus per spawn_boss().' },
+  // Ghost Dungeon (Undead — spawn_ghost_dungeon_enemies)
+  { id: 'shade',          name: 'Shade',           faction_id: 'undead',    color: '#b4b9f0', zone: 'Ghost Dungeon',     xp: 20,  hp: 10,  damage: '1d4',  ai_tier: 'Wanderer', size: 'Small',  notes: 'Ghost dungeon floor 1-2' },
+  { id: 'wraith',         name: 'Wraith',          faction_id: 'undead',    color: '#9baff8', zone: 'Ghost Dungeon',     xp: 35,  hp: 24,  damage: '1d6',  ai_tier: 'Hunter',   size: 'Medium', notes: 'Ghost dungeon floor 1-2' },
+  { id: 'specter',        name: 'Specter',         faction_id: 'undead',    color: '#c8a0f8', zone: 'Ghost Dungeon',     xp: 55,  hp: 40,  damage: '2d4',  ai_tier: 'Hunter',   size: 'Medium', notes: 'Ghost dungeon floor 1-2' },
+  { id: 'dire_shade',     name: 'Dire Shade',      faction_id: 'undead',    color: '#969be6', zone: 'Ghost Dungeon',     xp: 45,  hp: 22,  damage: '2d4',  ai_tier: 'Hunter',   size: 'Small',  notes: 'Ghost dungeon floor 3+' },
+  { id: 'death_wraith',   name: 'Death Wraith',    faction_id: 'undead',    color: '#7891f8', zone: 'Ghost Dungeon',     xp: 80,  hp: 50,  damage: '2d6',  ai_tier: 'Hunter',   size: 'Medium', notes: 'Ghost dungeon floor 3+' },
+  { id: 'fell_specter',   name: 'Fell Specter',    faction_id: 'undead',    color: '#dc8cf8', zone: 'Ghost Dungeon',     xp: 120, hp: 75,  damage: '3d4',  ai_tier: 'Hunter',   size: 'Large',  notes: 'Ghost dungeon floor 3+' },
+  // Other
+  { id: 'mimic',          name: 'Mimic',           faction_id: 'greenskins', color: '#d2af37', zone: 'Any Dungeon',       xp: 150, hp: 40,  damage: '2d6',  ai_tier: 'Hunter',   size: 'Medium', notes: 'Disguised as a chest. Faction per spawn_mimic_at().' },
+];
+
+// ── Class standing offsets ─────────────────────────────────────────────────────
+// Source: factions.rs (apply_nature_class_bonus, disposition values)
 // offset > 0: this class starts more friendly with that faction
-// offset < 0: this class starts more hostile (negative reputation modifier)
+// offset < 0: starts more hostile
 const CLASS_OFFSETS = {
-  // ── Classes ───────────────────────────────────────────────────────────────
-  // Paladin: holy warrior, extra hostility toward undead/vampyrus, bonus with church
+  // Paladin: holy warrior
   'paladin:undead':          -20, 'paladin:vampyrus':        -10,
   'paladin:strathmoor':       10, 'paladin:the_church':       15,
   'paladin:dark_brotherhood': -15,
@@ -301,18 +340,18 @@ const CLASS_OFFSETS = {
   'cleric:the_church':        20, 'cleric:dark_brotherhood':  -15,
   'cleric:strathmoor':        10,
 
-  // Ranger: nature affinity — bonus with animal factions (apply_nature_class_bonus: +30)
+  // Ranger: nature affinity (+30 from apply_nature_class_bonus)
   'ranger:canis':             30, 'ranger:ursus':             30,
   'ranger:rattus':            30, 'ranger:cervidae':          30,
   'ranger:strathmoor':        20, 'ranger:vampyrus':          10,
   'ranger:dark_brotherhood':  -10,
 
-  // Shadow Knight: dark magic, affinity with undead
+  // Shadow Knight: dark magic
   'shadowknight:undead':      30, 'shadowknight:dark_brotherhood': 20,
   'shadowknight:vampyrus':    15, 'shadowknight:the_church':  -15,
   'shadowknight:strathmoor':  -10,
 
-  // Druid: deep nature bond (apply_nature_class_bonus: +30 + extra)
+  // Druid: deep nature bond
   'druid:canis':              30, 'druid:ursus':              30,
   'druid:rattus':             30, 'druid:cervidae':           30,
   'druid:strathmoor':         30, 'druid:vampyrus':           15,
@@ -327,7 +366,7 @@ const CLASS_OFFSETS = {
   'bard:thieves_guild':       15, 'bard:brigands':            10,
   'bard:greenskins':          10, 'bard:the_wanderers':       20,
 
-  // Rogue: criminal underworld ties
+  // Rogue: criminal underworld
   'rogue:thieves_guild':      20, 'rogue:brigands':           15,
   'rogue:rattus':             10, 'rogue:the_order':          -10,
   'rogue:the_church':        -10,
@@ -337,62 +376,68 @@ const CLASS_OFFSETS = {
   'shaman:rattus':            30, 'shaman:cervidae':          30,
   'shaman:strathmoor':        15, 'shaman:undead':            -10,
 
-  // Necromancer: master of undead, feared by nature
+  // Necromancer: master of undead
   'necromancer:undead':       40, 'necromancer:dark_brotherhood': 20,
   'necromancer:vampyrus':     20, 'necromancer:strathmoor':   -20,
   'necromancer:the_church':   -20, 'necromancer:canis':        -10,
 
-  // Wizard: scholarly, broadly neutral
+  // Wizard: scholarly
   'wizard:the_academy':       15, 'wizard:strathmoor':         5,
   'wizard:dark_brotherhood':  -10,
 
   // Magician: elemental summoner
   'magician:the_academy':     15, 'magician:strathmoor':       5,
 
-  // Enchanter: mind magic, some affinity with night creatures
+  // Enchanter: mind magic
   'enchanter:vampyrus':       15, 'enchanter:undead':           5,
   'enchanter:the_academy':    15,
+};
 
-  // ── Races ─────────────────────────────────────────────────────────────────
+// ── Race standing offsets ─────────────────────────────────────────────────────
+// Source: factions.rs disposition constants (racial starting reputation)
+const RACE_OFFSETS = {
+  // Human: broadly accepted
+  // (no significant offsets — Human is the neutral baseline)
+
   // Wood Elf: forest native
-  'race_woodelf:strathmoor':  20, 'race_woodelf:canis':        15,
-  'race_woodelf:cervidae':    15, 'race_woodelf:greenskins':   -10,
+  'woodelf:strathmoor':  20, 'woodelf:canis':        15,
+  'woodelf:cervidae':    15, 'woodelf:greenskins':   -10,
 
   // High Elf: ancient and refined
-  'race_highelf:strathmoor':  15, 'race_highelf:the_academy':  10,
-  'race_highelf:greenskins':  -10, 'race_highelf:dark_brotherhood': -10,
+  'highelf:strathmoor':  15, 'highelf:the_academy':  10,
+  'highelf:greenskins':  -10, 'highelf:dark_brotherhood': -10,
 
-  // Dark Elf: reviled by most (characters start with negative rep with many)
-  'race_darkelf:undead':       15, 'race_darkelf:dark_brotherhood': 10,
-  'race_darkelf:strathmoor':  -20, 'race_darkelf:the_church':   -15,
-  'race_darkelf:the_order':   -10, 'race_darkelf:canis':         -5,
+  // Dark Elf: reviled by most
+  'darkelf:undead':       15, 'darkelf:dark_brotherhood': 10,
+  'darkelf:strathmoor':  -20, 'darkelf:the_church':   -15,
+  'darkelf:the_order':   -10, 'darkelf:canis':         -5,
 
   // Half Elf: adaptable
-  'race_halfelf:strathmoor':   10,
+  'halfelf:strathmoor':   10,
 
-  // Dwarf: ancient enmity with greenskins
-  'race_dwarf:greenskins':    -15, 'race_dwarf:kobold':         -10,
-  'race_dwarf:the_order':      10, 'race_dwarf:undead':         -10,
+  // Dwarf: ancient enmity with greenskins/kobolds
+  'dwarf:greenskins':    -15, 'dwarf:kobold':         -10,
+  'dwarf:the_order':      10, 'dwarf:undead':         -10,
 
   // Troll: feared by most, allied with greenskins
-  'race_troll:greenskins':     10, 'race_troll:kobold':          5,
-  'race_troll:the_order':     -10, 'race_troll:the_church':     -10,
+  'troll:greenskins':     10, 'troll:kobold':          5,
+  'troll:the_order':     -10, 'troll:the_church':     -10,
 
   // Ogre: brute force, greenskin alliance
-  'race_ogre:greenskins':      10, 'race_ogre:the_order':       -10,
-  'race_ogre:the_church':     -10,
+  'ogre:greenskins':      10, 'ogre:the_order':       -10,
+  'ogre:the_church':     -10,
 
-  // Halfling: gentle folk, friendly to small creatures
-  'race_halfling:rattus':      10, 'race_halfling:cervidae':     10,
-  'race_halfling:thieves_guild': 5,
+  // Halfling: gentle folk
+  'halfling:rattus':      10, 'halfling:cervidae':     10,
+  'halfling:thieves_guild': 5,
 
   // Gnome: tinkerers, scholarly
-  'race_gnome:the_academy':    10, 'race_gnome:strathmoor':      5,
+  'gnome:the_academy':    10, 'gnome:strathmoor':      5,
 
-  // Saurian: hated by most factions (per race description)
-  'race_saurian:the_order':   -10, 'race_saurian:the_church':   -10,
-  'race_saurian:strathmoor':  -10, 'race_saurian:rattus':        10,
-  'race_saurian:arachnids':    5,  'race_saurian:kobold':         5,
+  // Saurian: hated by most factions
+  'saurian:the_order':   -10, 'saurian:the_church':   -10,
+  'saurian:strathmoor':  -10, 'saurian:rattus':        10,
+  'saurian:arachnids':    5,  'saurian:kobold':         5,
 };
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -401,10 +446,14 @@ export const useStore = create((set, get) => ({
   relationships: RELATIONSHIPS,
   classes: CLASSES,
   classOffsets: CLASS_OFFSETS,
+  races: RACES,
+  raceOffsets: RACE_OFFSETS,
+  monsters: MONSTERS,
 
   selection: new Set(),
   modalFactionId: null,
   showClassModal: false,
+  showMonsterModal: false,
 
   // ── Factions ───────────────────────────────────────────────────────────────
   addFaction: (overrides = {}) => set(state => {
@@ -427,11 +476,21 @@ export const useStore = create((set, get) => ({
       if (k.startsWith(id + ':') || k.endsWith(':' + id)) delete newRels[k];
     }
     const newSel = new Set([...state.selection].filter(k => !k.startsWith(id + ':') && !k.endsWith(':' + id)));
-    const newOffsets = { ...state.classOffsets };
-    for (const k of Object.keys(newOffsets)) {
-      if (k.endsWith(':' + id)) delete newOffsets[k];
+    const newClassOffsets = { ...state.classOffsets };
+    for (const k of Object.keys(newClassOffsets)) {
+      if (k.endsWith(':' + id)) delete newClassOffsets[k];
     }
-    return { factions: state.factions.filter(f => f.id !== id), relationships: newRels, selection: newSel, classOffsets: newOffsets };
+    const newRaceOffsets = { ...state.raceOffsets };
+    for (const k of Object.keys(newRaceOffsets)) {
+      if (k.endsWith(':' + id)) delete newRaceOffsets[k];
+    }
+    return {
+      factions: state.factions.filter(f => f.id !== id),
+      relationships: newRels,
+      selection: newSel,
+      classOffsets: newClassOffsets,
+      raceOffsets: newRaceOffsets,
+    };
   }),
 
   // ── Relationships ──────────────────────────────────────────────────────────
@@ -506,10 +565,12 @@ export const useStore = create((set, get) => ({
   closeFactionModal: () => set({ modalFactionId: null }),
   openClassModal: () => set({ showClassModal: true }),
   closeClassModal: () => set({ showClassModal: false }),
+  openMonsterModal: () => set({ showMonsterModal: true }),
+  closeMonsterModal: () => set({ showMonsterModal: false }),
 
   // ── Classes ────────────────────────────────────────────────────────────────
-  addClass: (name, color) => set(state => ({
-    classes: [...state.classes, { id: generateId(name), name, color: color || '#888888' }],
+  addClass: (name, color, faction_id = '') => set(state => ({
+    classes: [...state.classes, { id: generateId(name), name, color: color || '#888888', faction_id }],
   })),
   updateClass: (id, updates) => set(state => ({
     classes: state.classes.map(c => c.id === id ? { ...c, ...updates } : c),
@@ -526,11 +587,54 @@ export const useStore = create((set, get) => ({
     return { classOffsets: o };
   }),
 
+  // ── Races ──────────────────────────────────────────────────────────────────
+  addRace: (overrides = {}) => set(state => ({
+    races: [...state.races, { id: generateId(overrides.name || 'race'), name: 'New Race', color: '#888888', description: '', ...overrides }],
+  })),
+  updateRace: (id, updates) => set(state => ({
+    races: state.races.map(r => r.id === id ? { ...r, ...updates } : r),
+  })),
+  deleteRace: (id) => set(state => {
+    const o = { ...state.raceOffsets };
+    for (const k of Object.keys(o)) if (k.startsWith(id + ':')) delete o[k];
+    return { races: state.races.filter(r => r.id !== id), raceOffsets: o };
+  }),
+  setRaceOffset: (raceId, factionId, offset) => set(state => {
+    const o = { ...state.raceOffsets };
+    const k = `${raceId}:${factionId}`;
+    if (offset === 0) delete o[k]; else o[k] = offset;
+    return { raceOffsets: o };
+  }),
+
+  // ── Monsters ───────────────────────────────────────────────────────────────
+  addMonster: (overrides = {}) => set(state => ({
+    monsters: [...state.monsters, {
+      id: generateId(overrides.name || 'monster'),
+      name: 'New Monster',
+      faction_id: '',
+      color: '#888888',
+      zone: '',
+      xp: 0,
+      hp: 10,
+      damage: '1d6',
+      ai_tier: 'Wanderer',
+      size: 'Medium',
+      notes: '',
+      ...overrides,
+    }],
+  })),
+  updateMonster: (id, updates) => set(state => ({
+    monsters: state.monsters.map(m => m.id === id ? { ...m, ...updates } : m),
+  })),
+  deleteMonster: (id) => set(state => ({
+    monsters: state.monsters.filter(m => m.id !== id),
+  })),
+
   // ── Import / Export ────────────────────────────────────────────────────────
   exportJson: () => {
-    const { factions, relationships, classes, classOffsets } = get();
+    const { factions, relationships, classes, classOffsets, races, raceOffsets, monsters } = get();
     const data = {
-      schema_version: '1.1',
+      schema_version: '2.0',
       factions,
       relationships: Object.entries(relationships).map(([k, rel]) => {
         const [faction_a, faction_b] = k.split(':');
@@ -541,20 +645,104 @@ export const useStore = create((set, get) => ({
         const [class_id, faction_id] = k.split(':');
         return { class_id, faction_id, offset };
       }),
+      races,
+      race_standing_offsets: Object.entries(raceOffsets).map(([k, offset]) => {
+        const [race_id, faction_id] = k.split(':');
+        return { race_id, faction_id, offset };
+      }),
+      monsters,
     };
     downloadJson(data);
   },
 
+  // Full replace import — replaces everything.
   importJson: (data) => {
     const rels = {};
     for (const r of data.relationships || []) {
       const { faction_a, faction_b, ...rest } = r;
       rels[`${faction_a}:${faction_b}`] = rest;
     }
-    const offsets = {};
+    const classOffsets = {};
     for (const co of data.class_standing_offsets || []) {
-      offsets[`${co.class_id}:${co.faction_id}`] = co.offset;
+      classOffsets[`${co.class_id}:${co.faction_id}`] = co.offset;
     }
-    set({ factions: data.factions || [], relationships: rels, classes: data.classes || [], classOffsets: offsets, selection: new Set() });
+    // Support v1.1 exports that stored races inside classes[]
+    let classes = (data.classes || []).filter(c => !c.id.startsWith('race_'));
+    let races = data.races || [];
+    if (races.length === 0) {
+      // Migrate old race_* class entries to race entries
+      const oldRaces = (data.classes || []).filter(c => c.id.startsWith('race_'));
+      races = oldRaces.map(r => ({ ...r, id: r.id.replace(/^race_/, ''), description: '' }));
+    }
+    const raceOffsets = {};
+    for (const ro of data.race_standing_offsets || []) {
+      raceOffsets[`${ro.race_id}:${ro.faction_id}`] = ro.offset;
+    }
+    set({
+      factions: data.factions || [],
+      relationships: rels,
+      classes,
+      classOffsets,
+      races,
+      raceOffsets,
+      monsters: data.monsters || [],
+      selection: new Set(),
+    });
   },
+
+  // Merge import — preserves existing relationship edits, adds/updates metadata.
+  // Use this when importing a fresh TF data export to pick up new monsters/factions
+  // without losing standing values you've customized.
+  mergeTFData: (data) => set(state => {
+    // Factions: update metadata, add new ones, preserve existing relationships
+    const factionMap = Object.fromEntries(state.factions.map(f => [f.id, f]));
+    for (const f of data.factions || []) {
+      if (factionMap[f.id]) {
+        // Update metadata only, not relationship values
+        factionMap[f.id] = { ...factionMap[f.id], name: f.name, color: f.color,
+          always_aggressive: f.always_aggressive ?? factionMap[f.id].always_aggressive,
+          passive_threshold: f.passive_threshold ?? factionMap[f.id].passive_threshold,
+          aggressive_threshold: f.aggressive_threshold ?? factionMap[f.id].aggressive_threshold,
+        };
+      } else {
+        factionMap[f.id] = mkFaction(f);
+      }
+    }
+    const newFactions = Object.values(factionMap);
+
+    // Relationships: add new pairs at TF default; never overwrite existing edits
+    const newRels = { ...state.relationships };
+    for (const r of data.relationships || []) {
+      const key = `${r.faction_a}:${r.faction_b}`;
+      if (!newRels[key]) {
+        const { faction_a, faction_b, ...rest } = r;
+        newRels[key] = rest;
+      }
+    }
+    // Ensure all new faction pairs have an entry
+    for (const a of newFactions) {
+      for (const b of newFactions) {
+        if (a.id === b.id) continue;
+        const key = `${a.id}:${b.id}`;
+        if (!newRels[key]) newRels[key] = mkRel(0);
+      }
+    }
+
+    // Classes, Races, Monsters: upsert by id
+    const mergeById = (existing, incoming) => {
+      const map = Object.fromEntries(existing.map(x => [x.id, x]));
+      for (const item of incoming || []) {
+        map[item.id] = item.id in map ? { ...map[item.id], ...item } : item;
+      }
+      return Object.values(map);
+    };
+
+    return {
+      factions: newFactions,
+      relationships: newRels,
+      classes: mergeById(state.classes, data.classes),
+      races: mergeById(state.races, data.races),
+      monsters: mergeById(state.monsters, data.monsters),
+    };
+  }),
 }));

@@ -6,10 +6,12 @@ import Matrix from './components/Matrix';
 import BottomPanel from './components/BottomPanel';
 import FactionModal from './components/FactionModal';
 import ClassModal from './components/ClassModal';
+import MonsterModal from './components/MonsterModal';
 
 export default function App() {
   const modalFactionId = useStore(s => s.modalFactionId);
   const showClassModal = useStore(s => s.showClassModal);
+  const showMonsterModal = useStore(s => s.showMonsterModal);
   const clearSelection = useStore(s => s.clearSelection);
   const selectAll = useStore(s => s.selectAll);
 
@@ -37,6 +39,7 @@ export default function App() {
       </div>
       {modalFactionId && <FactionModal />}
       {showClassModal && <ClassModal />}
+      {showMonsterModal && <MonsterModal />}
     </div>
   );
 }
