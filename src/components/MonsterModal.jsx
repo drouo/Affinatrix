@@ -4,17 +4,26 @@ import { useStore } from '../store';
 const AI_TIERS = ['Wanderer', 'Hunter', 'Sentinel', 'Boss'];
 const SIZES = ['Small', 'Medium', 'Large'];
 
+const MODIFIERS = ['Bleeding', 'Emboldened', 'Frightened'];
+const MODIFIER_STYLE = {
+  Bleeding:   { bg: '#4a1010', text: '#ff7070', border: '#7a2020' },
+  Emboldened: { bg: '#3a2800', text: '#ffaa44', border: '#7a5500' },
+  Frightened: { bg: '#0e1e44', text: '#7aa8ff', border: '#2244aa' },
+};
+
 export default function MonsterModal() {
   const monsters = useStore(s => s.monsters);
   const factions = useStore(s => s.factions);
   const addMonster = useStore(s => s.addMonster);
   const updateMonster = useStore(s => s.updateMonster);
   const deleteMonster = useStore(s => s.deleteMonster);
+  const duplicateMonster = useStore(s => s.duplicateMonster);
   const closeMonsterModal = useStore(s => s.closeMonsterModal);
 
   const [filter, setFilter] = useState('');
   const [groupBy, setGroupBy] = useState('faction'); // 'faction' | 'zone' | 'none'
   const [editingId, setEditingId] = useState(null);
+  const [pendingModifierId, setPendingModifierId] = useState(null);
   const [newForm, setNewForm] = useState({ name: '', faction_id: '', color: '#888888', zone: '', xp: 0, hp: 10, damage: '1d6', ai_tier: 'Wanderer', size: 'Medium', notes: '' });
 
   const factionMap = Object.fromEntries(factions.map(f => [f.id, f]));
@@ -59,8 +68,45 @@ export default function MonsterModal() {
 
   const MonsterRow = ({ m }) => {
     const isEditing = editingId === m.id;
+    const isPending = pendingModifierId === m.id;
     const faction = factionMap[m.faction_id];
 
+    // ── Modifier picker (newly duplicated row awaiting modifier selection) ──
+    if (isPending) {
+      const ms = MODIFIER_STYLE;
+      return (
+        <tr style={{ background: 'var(--bg-secondary)', outline: '1px solid var(--accent)' }}>
+          <td><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: m.color }} /></td>
+          <td style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{m.name}</td>
+          <td colSpan={7}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginRight: 10 }}>Pick modifier:</span>
+            {MODIFIERS.map(mod => (
+              <button
+                key={mod}
+                onClick={() => { updateMonster(m.id, { modifier: mod }); setPendingModifierId(null); }}
+                style={{
+                  marginRight: 6, padding: '2px 10px', borderRadius: 4, fontSize: 11, fontWeight: 700,
+                  cursor: 'pointer', border: `1px solid ${ms[mod].border}`,
+                  background: ms[mod].bg, color: ms[mod].text,
+                }}
+              >{mod}</button>
+            ))}
+            <button
+              onClick={() => { updateMonster(m.id, { modifier: null }); setPendingModifierId(null); }}
+              style={{ marginRight: 6, padding: '2px 8px', fontSize: 11, cursor: 'pointer' }}
+            >No modifier</button>
+            <button
+              className="icon-btn"
+              title="Cancel duplicate"
+              onClick={() => { deleteMonster(m.id); setPendingModifierId(null); }}
+              style={{ marginLeft: 4 }}
+            >✕</button>
+          </td>
+        </tr>
+      );
+    }
+
+    // ── Editing row ───────────────────────────────────────────────────────────
     if (isEditing) {
       return (
         <tr style={{ background: 'var(--bg-secondary)' }}>
@@ -82,9 +128,20 @@ export default function MonsterModal() {
             </select>
           </td>
           <td>
-            <select className="form-input" value={m.size} onChange={e => updateMonster(m.id, { size: e.target.value })} style={{ width: 75 }}>
-              {SIZES.map(s => <option key={s}>{s}</option>)}
-            </select>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <select className="form-input" value={m.size} onChange={e => updateMonster(m.id, { size: e.target.value })} style={{ width: 75 }}>
+                {SIZES.map(s => <option key={s}>{s}</option>)}
+              </select>
+              <select
+                className="form-input"
+                value={m.modifier || ''}
+                onChange={e => updateMonster(m.id, { modifier: e.target.value || null })}
+                style={{ width: 100, fontSize: 11, ...(m.modifier ? { color: MODIFIER_STYLE[m.modifier].text } : {}) }}
+              >
+                <option value="">— no modifier —</option>
+                {MODIFIERS.map(mod => <option key={mod} value={mod}>{mod}</option>)}
+              </select>
+            </div>
           </td>
           <td>
             <div style={{ display: 'flex', gap: 4 }}>
@@ -96,10 +153,21 @@ export default function MonsterModal() {
       );
     }
 
+    // ── Normal (read) row ─────────────────────────────────────────────────────
+    const modStyle = m.modifier ? MODIFIER_STYLE[m.modifier] : null;
     return (
       <tr onClick={() => setEditingId(m.id)} style={{ cursor: 'pointer' }}>
         <td><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: m.color }} /></td>
-        <td style={{ fontWeight: 600 }}>{m.name}</td>
+        <td style={{ fontWeight: 600 }}>
+          <span style={{ marginRight: 6 }}>{m.name}</span>
+          {modStyle && (
+            <span style={{
+              padding: '1px 6px', borderRadius: 3, fontSize: 10, fontWeight: 700,
+              background: modStyle.bg, color: modStyle.text, border: `1px solid ${modStyle.border}`,
+              whiteSpace: 'nowrap',
+            }}>{m.modifier}</span>
+          )}
+        </td>
         <td>
           {faction ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -114,7 +182,19 @@ export default function MonsterModal() {
         <td style={{ color: 'var(--text-secondary)' }}>{m.damage}</td>
         <td style={{ color: 'var(--text-secondary)' }}>{m.ai_tier}</td>
         <td style={{ color: 'var(--text-secondary)' }}>{m.size}</td>
-        <td />
+        <td>
+          <button
+            className="icon-btn"
+            title="Duplicate with modifier"
+            onClick={e => {
+              e.stopPropagation();
+              const newId = duplicateMonster(m.id);
+              setEditingId(null);
+              setPendingModifierId(newId);
+            }}
+            style={{ fontWeight: 700, fontSize: 14 }}
+          >+</button>
+        </td>
       </tr>
     );
   };
@@ -161,15 +241,15 @@ export default function MonsterModal() {
                   <thead>
                     <tr>
                       <th style={{ width: 20 }} />
-                      <th style={{ width: 130 }}>Name</th>
+                      <th style={{ width: 160 }}>Name</th>
                       <th style={{ width: 140 }}>Faction</th>
-                      <th style={{ width: 130 }}>Zone</th>
-                      <th style={{ width: 55, textAlign: 'right' }}>XP</th>
-                      <th style={{ width: 50, textAlign: 'right' }}>HP</th>
-                      <th style={{ width: 60 }}>Dmg</th>
-                      <th style={{ width: 85 }}>AI</th>
-                      <th style={{ width: 70 }}>Size</th>
-                      <th style={{ width: 90 }} />
+                      <th style={{ width: 120 }}>Zone</th>
+                      <th style={{ width: 45, textAlign: 'right' }}>XP</th>
+                      <th style={{ width: 45, textAlign: 'right' }}>HP</th>
+                      <th style={{ width: 55 }}>Dmg</th>
+                      <th style={{ width: 80 }}>AI</th>
+                      <th style={{ width: 60 }}>Size</th>
+                      <th style={{ width: 32 }} />
                     </tr>
                   </thead>
                   <tbody>

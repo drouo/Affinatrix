@@ -619,6 +619,7 @@ export const useStore = create((set, get) => ({
       damage: '1d6',
       ai_tier: 'Wanderer',
       size: 'Medium',
+      modifier: null,
       notes: '',
       ...overrides,
     }],
@@ -630,27 +631,49 @@ export const useStore = create((set, get) => ({
     monsters: state.monsters.filter(m => m.id !== id),
   })),
 
+  // Duplicate a monster inline (inserted immediately after the source) with no modifier set.
+  // Returns the new monster's id so the caller can trigger the modifier picker.
+  duplicateMonster: (sourceId) => {
+    let newId;
+    set(state => {
+      const idx = state.monsters.findIndex(m => m.id === sourceId);
+      if (idx === -1) return state;
+      const src = state.monsters[idx];
+      newId = generateId(src.name);
+      const clone = { ...src, id: newId, modifier: null };
+      const monsters = [
+        ...state.monsters.slice(0, idx + 1),
+        clone,
+        ...state.monsters.slice(idx + 1),
+      ];
+      return { monsters };
+    });
+    return newId;
+  },
+
   // ── Import / Export ────────────────────────────────────────────────────────
   exportJson: () => {
-    const { factions, relationships, classes, classOffsets, races, raceOffsets, monsters } = get();
+    const { factions, relationships, monsters } = get();
     const data = {
-      schema_version: '2.0',
-      factions,
+      schema_version: '3.0',
+      factions: factions.map(({ id, name, color }) => ({ id, name, color })),
       relationships: Object.entries(relationships).map(([k, rel]) => {
         const [faction_a, faction_b] = k.split(':');
-        return { faction_a, faction_b, ...rel };
+        return { faction_a, faction_b, initial_standing: rel.initial_standing, attack_on_sight: rel.attack_on_sight };
       }),
-      classes,
-      class_standing_offsets: Object.entries(classOffsets).map(([k, offset]) => {
-        const [class_id, faction_id] = k.split(':');
-        return { class_id, faction_id, offset };
-      }),
-      races,
-      race_standing_offsets: Object.entries(raceOffsets).map(([k, offset]) => {
-        const [race_id, faction_id] = k.split(':');
-        return { race_id, faction_id, offset };
-      }),
-      monsters,
+      monsters: monsters.map(m => ({
+        id: m.id,
+        name: m.name,
+        faction_id: m.faction_id,
+        color: m.color,
+        zone: m.zone,
+        xp: m.xp,
+        hp: m.hp,
+        damage: m.damage,
+        ai_tier: m.ai_tier,
+        size: m.size,
+        ...(m.modifier ? { modifier: m.modifier } : {}),
+      })),
     };
     downloadJson(data);
   },
